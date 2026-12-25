@@ -74,10 +74,57 @@ export interface UserProgress {
   bookmarkedFormulaIds: string[];
   cityRank: number;
   mockHistory: MockAttempt[];
+  grandMockHistory?: GrandMockAttempt[];
   dailyGoal: number;
   targetExamYear: number;
   remindersEnabled: boolean;
   soundEffects: boolean;
+}
+
+export type GrandMockSource =
+  | 'NCERT'
+  | 'Exemplar'
+  | 'NEET PYQ'
+  | 'JEE Main PYQ'
+  | 'JEE Advanced PYQ';
+
+export type GrandMockFormat =
+  | 'Numerical'
+  | 'Conceptual'
+  | 'Statement'
+  | 'Assertion-Reason'
+  | 'Graph';
+
+export interface GrandMockQuestion {
+  id: string;
+  mockNumber: number;
+  index: number; // 1..45
+  classLevel: ClassLevel;
+  chapterId: string;
+  chapterTag: string;
+  source: GrandMockSource;
+  difficulty: DifficultyLevel;
+  format: GrandMockFormat;
+  question: string;
+  options: [string, string, string, string];
+  correctIndex: 0 | 1 | 2 | 3;
+  solution: string;
+}
+
+export interface GrandMockAttempt {
+  id: string;
+  mockNumber: number;
+  score: number;
+  maxScore: number;
+  correct: number;
+  wrong: number;
+  skipped: number;
+  accuracy: number;
+  timeTakenSeconds: number;
+  expectedPercentile: number;
+  expectedRankRange: string;
+  weakTopics: { chapterId: string; chapterTag: string; missed: number; total: number }[];
+  completedAt: string;
 }
 
 export type QuestionSource =

@@ -7,6 +7,7 @@ import {
   Chapter,
   ChapterTab,
   ChapterTest,
+  GrandMockAttempt,
   MainTab,
   MockAttempt,
   MockTest,
@@ -14,6 +15,7 @@ import {
   UserProgress
 } from './types/physitry';
 import { getChapterTest } from './data/chapterTests';
+import { getGrandMockQuestions } from './data/grandMocks';
 import { HomeView } from './components/HomeView';
 import { ClassesView } from './components/ClassesView';
 import { TestsView } from './components/TestsView';
@@ -21,6 +23,7 @@ import { ProfileView } from './components/ProfileView';
 import { ChapterDetailView } from './components/ChapterDetailView';
 import { MockTestModal } from './components/MockTestModal';
 import { ChapterTestModal } from './components/ChapterTestModal';
+import { GrandMockModal } from './components/GrandMockModal';
 import {
   NotificationsSheet,
   ProgressDetailSheet,
@@ -37,6 +40,7 @@ const DEFAULT_PROGRESS: UserProgress = {
   bookmarkedFormulaIds: ['f-c11-06-1', 'f-c12-09-1'],
   cityRank: 45,
   mockHistory: [],
+  grandMockHistory: [],
   dailyGoal: 40,
   targetExamYear: 2025,
   remindersEnabled: true,
@@ -62,6 +66,7 @@ export default function App() {
   } | null>(null);
   const [activeMockTest, setActiveMockTest] = useState<MockTest | null>(null);
   const [activeChapterTest, setActiveChapterTest] = useState<ChapterTest | null>(null);
+  const [activeGrandMock, setActiveGrandMock] = useState<number | null>(null);
   const [showNotifications, setShowNotifications] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [progressSheet, setProgressSheet] = useState<'streak' | 'solved' | 'rank' | null>(null);
@@ -132,6 +137,13 @@ export default function App() {
     });
   };
 
+  const handleCompleteGrandMock = (attempt: GrandMockAttempt) => {
+    setProgress((prev) => ({
+      ...prev,
+      grandMockHistory: [attempt, ...(prev.grandMockHistory ?? [])].slice(0, 200)
+    }));
+  };
+
   const handleNotificationAction = (n: AppNotification) => {
     setNotifications((prev) =>
       prev.map((item) => (item.id === n.id ? { ...item, unread: false } : item))
@@ -161,6 +173,14 @@ export default function App() {
     if (test) setActiveChapterTest(test);
   };
 
+  const openGrandMock = (mockNumber: number) => {
+    const qs = getGrandMockQuestions(mockNumber);
+    if (qs) setActiveGrandMock(mockNumber);
+  };
+
+  const activeGrandMockQuestions =
+    activeGrandMock !== null ? getGrandMockQuestions(activeGrandMock) : null;
+
   return (
     <div className="min-h-dvh w-full flex justify-center bg-[#030714]">
       {/* Centered 430px Mobile-First App Shell */}
@@ -188,7 +208,7 @@ export default function App() {
               onOpenProgressSheet={(type) => setProgressSheet(type)}
               onSelectTrack={handleSelectTrack}
               onOpenChapter={openChapter}
-              onOpenMockLauncher={() => setActiveMockTest(MOCK_TESTS[0])}
+              onOpenMockLauncher={() => openGrandMock(1)}
             />
           ) : activeTab === 'classes' ? (
             <ClassesView
@@ -206,6 +226,7 @@ export default function App() {
               progress={progress}
               onStartTest={(test) => setActiveMockTest(test)}
               onStartChapterTest={openChapterTest}
+              onStartGrandMock={openGrandMock}
             />
           ) : (
             <ProfileView
@@ -220,11 +241,11 @@ export default function App() {
         </main>
 
         {/* Floating Action Button — Right side, pill shaped (Purple: Mock Test) */}
-        {!selectedChapter && !activeMockTest && !activeChapterTest && (
+        {!selectedChapter && !activeMockTest && !activeChapterTest && activeGrandMock === null && (
           <div className="pointer-events-none fixed bottom-[82px] left-1/2 z-30 flex w-full max-w-[430px] -translate-x-1/2 flex-col items-end gap-2.5 pr-4">
             <button
               type="button"
-              onClick={() => setActiveMockTest(MOCK_TESTS[0])}
+              onClick={() => openGrandMock(1)}
               aria-label="Open Mock Test"
               className="pointer-events-auto inline-flex h-11 items-center gap-1.5 rounded-full border border-[#C4B5FD]/45 bg-gradient-to-r from-[#7C3AED] to-[#5B21B6] px-4 text-xs font-bold text-white shadow-[0_10px_24px_rgba(124,58,237,0.48)] transition-transform duration-150 hover:scale-[1.03] active:scale-[0.96]"
             >
@@ -277,6 +298,16 @@ export default function App() {
             test={activeChapterTest}
             onClose={() => setActiveChapterTest(null)}
             onComplete={handleCompleteMock}
+          />
+        )}
+
+        {/* Timed Grand Mock Runner (60 min, 45 Qs, full syllabus) */}
+        {activeGrandMock !== null && activeGrandMockQuestions && (
+          <GrandMockModal
+            mockNumber={activeGrandMock}
+            questions={activeGrandMockQuestions}
+            onClose={() => setActiveGrandMock(null)}
+            onComplete={handleCompleteGrandMock}
           />
         )}
 

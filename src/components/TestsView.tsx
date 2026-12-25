@@ -1,29 +1,92 @@
 import { useMemo, useState } from 'react';
-import { Clock, PlayCircle, Search, ShieldCheck, Trophy } from 'lucide-react';
-import { MockTest, UserProgress } from '../types/physitry';
+import { Clock, PlayCircle, Search, ShieldCheck, Trophy, X } from 'lucide-react';
+import { GrandMockAttempt, MockTest, UserProgress } from '../types/physitry';
 import { CHAPTER_TEST_BLUEPRINT, CHAPTER_TEST_SUMMARIES } from '../data/chapterTests';
+import {
+  GRAND_MOCK_BLUEPRINT,
+  GRAND_MOCK_LIST,
+  READY_GRAND_MOCK_COUNT,
+  TOTAL_GRAND_MOCKS
+} from '../data/grandMocks';
+import { formatDuration } from '../data/grandMocks/scoring';
 
 interface TestsViewProps {
   mockTests: MockTest[];
   progress: UserProgress;
   onStartTest: (test: MockTest) => void;
   onStartChapterTest: (chapterId: string) => void;
+  onStartGrandMock: (mockNumber: number) => void;
 }
 
 export function TestsView({
-  mockTests,
+  mockTests: _mockTests,
   progress,
-  onStartTest,
-  onStartChapterTest
+  onStartTest: _onStartTest,
+  onStartChapterTest,
+  onStartGrandMock
 }: TestsViewProps) {
   const [section, setSection] = useState<'chapter' | 'grand'>('chapter');
   const [classFilter, setClassFilter] = useState<'all' | 11 | 12>('all');
   const [search, setSearch] = useState('');
+  const [grandSearch, setGrandSearch] = useState('');
+  const [grandFilter, setGrandFilter] = useState<'all' | 'attempted' | 'unattempted'>('all');
+  const [queuedMockNotice, setQueuedMockNotice] = useState<number | null>(null);
 
-  const bestScore =
-    progress.mockHistory.length > 0
-      ? Math.max(...progress.mockHistory.map((m) => Math.round((m.score / m.maxScore) * 100)))
-      : null;
+  const grandHistory = useMemo<GrandMockAttempt[]>(
+    () => progress.grandMockHistory ?? [],
+    [progress.grandMockHistory]
+  );
+
+  const bestGrandByMock = useMemo(() => {
+    const map: Record<number, { bestScore: number; bestPercentile: number; attempts: number }> = {};
+    grandHistory.forEach((a) => {
+      const prev = map[a.mockNumber];
+      if (!prev) {
+        map[a.mockNumber] = {
+          bestScore: a.score,
+          bestPercentile: a.expectedPercentile,
+          attempts: 1
+        };
+      } else {
+        map[a.mockNumber] = {
+          bestScore: Math.max(prev.bestScore, a.score),
+          bestPercentile: Math.max(prev.bestPercentile, a.expectedPercentile),
+          attempts: prev.attempts + 1
+        };
+      }
+    });
+    return map;
+  }, [grandHistory]);
+
+  const totalTestsTaken = progress.mockHistory.length + grandHistory.length;
+
+  const bestScore = useMemo(() => {
+    const pcts: number[] = [
+      ...progress.mockHistory.map((m) => Math.round((m.score / m.maxScore) * 100)),
+      ...grandHistory.map((g) => g.accuracy)
+    ];
+    return pcts.length > 0 ? Math.max(...pcts) : null;
+  }, [progress.mockHistory, grandHistory]);
+
+  const filteredGrandMocks = useMemo(() => {
+    const q = grandSearch.trim().toLowerCase();
+    return GRAND_MOCK_LIST.filter((mock) => {
+      const isAttempted = Boolean(bestGrandByMock[mock.mockNumber]);
+      const okStatus =
+        grandFilter === 'all' ||
+        (grandFilter === 'attempted' && isAttempted) ||
+        (grandFilter === 'unattempted' && !isAttempted);
+      const okSearch =
+        !q ||
+        mock.title.toLowerCase().includes(q) ||
+        String(mock.mockNumber) === q ||
+        `#${mock.mockNumber}` === q ||
+        `mock ${mock.mockNumber}`.includes(q);
+      return okStatus && okSearch;
+    });
+  }, [grandSearch, grandFilter, bestGrandByMock]);
+
+  const attemptedGrandCount = Object.keys(bestGrandByMock).length;
 
   const filteredChapters = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -55,7 +118,7 @@ export function TestsView({
             <span className="text-[11px] font-semibold">Tests Taken</span>
           </div>
           <p className="mt-1.5 text-2xl font-extrabold text-white tabular-nums">
-            {progress.mockHistory.length}
+            {totalTestsTaken}
           </p>
         </div>
         <div className="gold-card rounded-2xl p-3.5">
@@ -91,7 +154,7 @@ export function TestsView({
               : 'text-[#9FB0D9] hover:text-white'
           }`}
         >
-          Grand Mocks ({mockTests.length})
+          Grand Mocks ({TOTAL_GRAND_MOCKS})
         </button>
       </div>
 
@@ -209,59 +272,229 @@ export function TestsView({
           </div>
         </div>
       ) : (
-        /* Grand Mocks */
-        <div className="space-y-3 animate-fade-in">
-          {mockTests.map((test) => {
-            const lastAttempt = progress.mockHistory.find((h) => h.testId === test.id);
-            return (
-              <article key={test.id} className="gold-card rounded-2xl p-4 space-y-3">
-                <div>
-                  <p className="text-[10.5px] font-bold text-[#C4B5FD]">
-                    {test.classScope} · {test.difficulty}
-                  </p>
-                  <h2 className="mt-0.5 text-[15px] font-bold text-[#FFE184]">{test.title}</h2>
-                  <p className="mt-1 text-[11.5px] text-[#A8B8E0]">{test.subtitle}</p>
-                </div>
+        /* Grand Mocks (1 to 100) */
+        <div className="space-y-3.5 animate-fade-in">
+          {/* Grand Mock Blueprint Summary */}
+          <div className="rounded-2xl border border-[#A78BFA]/35 bg-gradient-to-br from-[#1B1242] via-[#0B1536] to-[#08122E] p-3.5 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[10.5px] font-bold tracking-[0.08em] text-[#C4B5FD]">
+                100 FULL SYLLABUS GRAND MOCKS
+              </p>
+              <span className="font-mono text-[11px] font-bold text-[#FFE184] tabular-nums">
+                45 Qs · 60 min · 180 M
+              </span>
+            </div>
+            <p className="text-[11px] leading-relaxed text-[#D4E0FF]">
+              {GRAND_MOCK_BLUEPRINT.class11} Class 11 + {GRAND_MOCK_BLUEPRINT.class12} Class 12 · 12
+              NCERT · 7 Exemplar · 10 NEET PYQ · 9 JEE Main · 7 JEE Advanced
+            </p>
+            <p className="text-[11px] font-semibold text-[#FFE184]">
+              Difficulty: 13 Easy · 20 Medium · 12 Hard · All {TOTAL_GRAND_MOCKS} Open (1–
+              {READY_GRAND_MOCK_COUNT} ready now)
+            </p>
+          </div>
 
-                <div className="flex items-center justify-between gap-3 pt-1">
-                  <div className="flex items-center gap-3 text-[11px] text-[#9FB0D9] tabular-nums">
-                    <span className="inline-flex items-center gap-1">
-                      <Clock className="h-3.5 w-3.5 text-[#F5C542]" />
-                      {test.durationMinutes} min
-                    </span>
-                    <span>{test.questionIds.length} Qs</span>
-                    <span>{test.questionIds.length * test.marksPerCorrect} marks</span>
-                  </div>
+          {/* Status Filter */}
+          <div className="grid grid-cols-3 gap-1 rounded-xl border border-[#F5C542]/24 bg-[#08122E] p-1">
+            {(
+              [
+                { id: 'all', label: `All (${TOTAL_GRAND_MOCKS})` },
+                { id: 'attempted', label: `Attempted (${attemptedGrandCount})` },
+                {
+                  id: 'unattempted',
+                  label: `New (${TOTAL_GRAND_MOCKS - attemptedGrandCount})`
+                }
+              ] as const
+            ).map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setGrandFilter(item.id)}
+                className={`h-8 rounded-lg text-[10.5px] font-semibold transition-colors whitespace-nowrap ${
+                  grandFilter === item.id
+                    ? 'bg-[#7C3AED] text-white'
+                    : 'text-[#9FB0D9] hover:text-white'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
 
-                  <button
-                    type="button"
-                    onClick={() => onStartTest(test)}
-                    className="inline-flex h-10 items-center gap-1.5 rounded-full bg-gradient-to-r from-[#7C3AED] to-[#5B21B6] px-4 text-xs font-bold text-white shadow-[0_8px_20px_rgba(124,58,237,0.35)] hover:brightness-110 active:scale-[0.97] transition-all whitespace-nowrap"
+          {/* Search Bar */}
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7E92C2]" />
+            <input
+              type="text"
+              value={grandSearch}
+              onChange={(e) => setGrandSearch(e.target.value)}
+              placeholder="Search mock number (e.g., 1, 12, Grand Mock 50)"
+              className="h-11 w-full rounded-xl border border-[#F5C542]/25 bg-[#08122E] pl-10 pr-3 text-xs text-white placeholder:text-[#6E82B4] focus:border-[#F5C542]/70 focus:outline-none"
+            />
+          </div>
+
+          {/* 100 Grand Mock Cards */}
+          <div className="space-y-2.5">
+            {filteredGrandMocks.length === 0 ? (
+              <div className="gold-card rounded-2xl p-5 text-center text-xs text-[#9FB0D9]">
+                No Grand Mocks match your current search or filter.
+              </div>
+            ) : (
+              filteredGrandMocks.map((mock) => {
+                const stats = bestGrandByMock[mock.mockNumber];
+                const isAttempted = Boolean(stats);
+                return (
+                  <article key={mock.mockNumber} className="gold-card rounded-2xl p-3.5 space-y-2.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#F5C542]/35 bg-[#050B1F] font-mono text-[12px] font-bold text-[#F5C542] tabular-nums">
+                          {String(mock.mockNumber).padStart(2, '0')}
+                        </div>
+                        <div className="min-w-0">
+                          <h2 className="text-[14px] font-bold text-[#FFE184] leading-snug">
+                            {mock.title}
+                          </h2>
+                          <p className="text-[10.5px] font-semibold text-[#C4B5FD]">
+                            {isAttempted ? 'Attempted' : 'Not Attempted'} · Full Syllabus
+                          </p>
+                        </div>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <p className="text-[10px] text-[#9FB0D9]">Best Score</p>
+                        <p className="font-mono text-xs font-bold text-white tabular-nums">
+                          {stats ? `${stats.bestScore}/${mock.maxMarks}` : '—'}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 pt-0.5">
+                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-[#9FB0D9] tabular-nums">
+                        <span>{mock.totalQuestions} Questions</span>
+                        <span className="inline-flex items-center gap-1">
+                          <Clock className="h-3 w-3 text-[#F5C542]" />
+                          {mock.durationMinutes} Minutes
+                        </span>
+                        <span>{mock.maxMarks} Marks</span>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (mock.isReady) {
+                            onStartGrandMock(mock.mockNumber);
+                          } else {
+                            setQueuedMockNotice(mock.mockNumber);
+                          }
+                        }}
+                        className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-gradient-to-r from-[#7C3AED] to-[#5B21B6] px-4 text-[11.5px] font-bold text-white shadow-[0_6px_16px_rgba(124,58,237,0.34)] hover:brightness-110 active:scale-[0.97] transition-all whitespace-nowrap"
+                      >
+                        <PlayCircle className="h-3.5 w-3.5" />
+                        {isAttempted ? 'Retake' : 'Start'}
+                      </button>
+                    </div>
+
+                    {stats && (
+                      <div className="border-t border-[#F5C542]/18 pt-2 flex items-center justify-between text-[10.5px] text-[#9FB0D9] tabular-nums">
+                        <span>
+                          Best Percentile:{' '}
+                          <strong className="text-[#FFE184]">
+                            {stats.bestPercentile.toFixed(2)}%
+                          </strong>
+                        </span>
+                        <span>
+                          {stats.attempts} {stats.attempts === 1 ? 'attempt' : 'attempts'}
+                        </span>
+                      </div>
+                    )}
+                  </article>
+                );
+              })
+            )}
+          </div>
+
+          {/* Grand Mock Attempt History */}
+          {grandHistory.length > 0 && (
+            <section className="space-y-2.5 pt-2">
+              <h2 className="text-[15px] font-bold text-white">Grand Mock History</h2>
+              <div className="space-y-2">
+                {grandHistory.slice(0, 8).map((attempt) => (
+                  <div
+                    key={attempt.id}
+                    className="rounded-xl border border-[#F5C542]/22 bg-[#08122E] px-3.5 py-3 flex items-center justify-between gap-2"
                   >
-                    <PlayCircle className="h-4 w-4" />
-                    {lastAttempt ? 'Retake' : 'Start Test'}
-                  </button>
-                </div>
-
-                {lastAttempt && (
-                  <div className="border-t border-[#F5C542]/18 pt-2.5 flex items-center justify-between text-[11px] text-[#9FB0D9] tabular-nums">
-                    <span>
-                      Last score:{' '}
-                      <strong className="text-white">
-                        {lastAttempt.score}/{lastAttempt.maxScore}
-                      </strong>
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-[#FFE184] truncate">
+                        Grand Mock {attempt.mockNumber} · {attempt.expectedPercentile.toFixed(2)}%ile
+                      </p>
+                      <p className="text-[10.5px] text-[#9FB0D9] tabular-nums">
+                        {attempt.correct}R · {attempt.wrong}W · {attempt.skipped}S ·{' '}
+                        {formatDuration(attempt.timeTakenSeconds)} · {attempt.completedAt}
+                      </p>
+                    </div>
+                    <span className="font-mono text-sm font-bold text-white tabular-nums shrink-0">
+                      {attempt.score}/{attempt.maxScore}
                     </span>
-                    <span>{lastAttempt.completedAt}</span>
                   </div>
-                )}
-              </article>
-            );
-          })}
+                ))}
+              </div>
+            </section>
+          )}
         </div>
       )}
 
-      {/* Recent Attempt History */}
-      {progress.mockHistory.length > 0 && (
+      {/* Clean Notice when tapping Start on queued Grand Mocks 6–100 */}
+      {queuedMockNotice !== null && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#030714]/82 px-5 backdrop-blur-sm animate-fade-in">
+          <div className="w-full max-w-[360px] rounded-2xl border border-[#F5C542]/38 bg-[#08122E] p-5 space-y-3 shadow-2xl">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-[10.5px] font-bold tracking-[0.08em] text-[#C4B5FD]">
+                  GRAND MOCK {queuedMockNotice} · OPEN
+                </p>
+                <h3 className="mt-0.5 text-base font-extrabold text-[#FFE184]">
+                  Questions Queued Next
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setQueuedMockNotice(null)}
+                aria-label="Close notice"
+                className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/5 text-[#C7D4F5]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <p className="text-xs leading-relaxed text-[#D4E0FF]">
+              All 100 Grand Mocks are unlocked for everyone. Grand Mocks 1 to{' '}
+              {READY_GRAND_MOCK_COUNT} already have all 45 original questions ready. Grand Mock{' '}
+              {queuedMockNotice} will be loaded in the upcoming batch — say &ldquo;next&rdquo; in
+              chat to generate the next 5 mocks.
+            </p>
+            <div className="flex items-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setQueuedMockNotice(null);
+                  onStartGrandMock(1);
+                }}
+                className="h-10 flex-1 rounded-xl bg-gradient-to-r from-[#7C3AED] to-[#5B21B6] text-xs font-bold text-white"
+              >
+                Start Grand Mock 1
+              </button>
+              <button
+                type="button"
+                onClick={() => setQueuedMockNotice(null)}
+                className="h-10 rounded-xl border border-[#F5C542]/30 px-4 text-xs font-semibold text-[#FFE184]"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Recent Chapter / Legacy Attempt History */}
+      {section === 'chapter' && progress.mockHistory.length > 0 && (
         <section className="space-y-2.5 pt-2">
           <h2 className="text-[15px] font-bold text-white">Recent Attempts</h2>
           <div className="space-y-2">
