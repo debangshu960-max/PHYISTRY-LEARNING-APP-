@@ -1,0 +1,129 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-navy-950: #030714;
+  --color-navy-900: #050b1f;
+  --color-navy-850: #08122e;
+  --color-navy-800: #0c1738;
+  --color-navy-700: #132350;
+  --color-gold-300: #ffe184;
+  --color-gold-400: #f5c542;
+  --color-gold-500: #e5ad1e;
+  --color-gold-600: #c79010;
+}
+
+@layer base {
+  html {
+    background-color: #030714;
+    color: #f5f7ff;
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background:
+      radial-gradient(circle at 50% 0%, rgba(28, 56, 138, 0.28) 0%, rgba(5, 11, 31, 0) 58%),
+      #030714;
+  }
+
+  button,
+  a {
+    cursor: pointer;
+  }
+
+  *:focus-visible {
+    outline: 2px solid #f5c542;
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Smooth compositor-only animations */
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sheetSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-fade-slide {
+  animation: fadeSlideUp 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-sheet {
+  animation: sheetSlideUp 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-fade-in {
+  animation: fadeIn 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Hide scrollbars cleanly inside mobile frame while keeping scroll */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Subtle gold card styling */
+.gold-card {
+  background: linear-gradient(160deg, rgba(14, 26, 62, 0.94) 0%, rgba(7, 15, 38, 0.98) 100%);
+  border: 1px solid rgba(245, 197, 66, 0.28);
+  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.gold-card:hover {
+  border-color: rgba(245, 197, 66, 0.58);
+}
+
+.gold-card:active {
+  transform: scale(0.985);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-slide,
+  .animate-sheet,
+  .animate-fade-in {
+    animation: none !important;
+  }
+  .gold-card,
+  * {
+    transition-duration: 0.01ms !important;
+  }
+}

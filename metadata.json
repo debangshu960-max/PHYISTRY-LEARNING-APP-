@@ -1,0 +1,6 @@
+{
+  "name": "PHYSITRY - NEET PHYSICS",
+  "description": "Mobile-first NEET Physics learning app for Class 11 and 12 aspirants with full chapter syllabus, lectures, notes, PYQ bank, formula sheets, and interactive mock tests.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
