@@ -150,7 +150,7 @@ export function HomeView({
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F5C542]/50 bg-[#050B1F]/70 px-2.5 py-1 text-[10px] font-bold tracking-[0.06em] text-[#FFE184]">
               <Zap className="h-3 w-3 fill-[#F5C542] text-[#F5C542]" />
-              NEET {progress.targetExamYear} READY
+              READY FOR JEE/NEET EXAMS
             </span>
             <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#F5C542]/45 bg-[#F5C542]/15 text-[#FFE184]">
               <Zap className="h-5 w-5 fill-[#F5C542]/80" />
@@ -172,6 +172,16 @@ export function HomeView({
           </div>
         </div>
       </button>
+
+      {/* Fixed Motivational Quote Card */}
+      <figure className="gold-card rounded-2xl px-4 py-3 text-center">
+        <blockquote className="text-[12.5px] italic leading-relaxed text-[#FFE184]">
+          &ldquo;Work hard in silence; let your success be your noise.&rdquo;
+        </blockquote>
+        <figcaption className="mt-1 text-[11px] font-semibold text-[#9FB0D9]">
+          — Frank Ocean
+        </figcaption>
+      </figure>
 
       {/* 3. Progress Section */}
       <section aria-labelledby="progress-heading">
