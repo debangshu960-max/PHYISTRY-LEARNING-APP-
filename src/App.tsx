@@ -51,7 +51,49 @@ function loadProgress(): UserProgress {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULT_PROGRESS;
-    return { ...DEFAULT_PROGRESS, ...JSON.parse(raw) };
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return DEFAULT_PROGRESS;
+    }
+    return {
+      ...DEFAULT_PROGRESS,
+      ...parsed,
+      streakDays:
+        typeof parsed.streakDays === 'number' && Number.isFinite(parsed.streakDays)
+          ? parsed.streakDays
+          : DEFAULT_PROGRESS.streakDays,
+      baseSolvedQuestions:
+        typeof parsed.baseSolvedQuestions === 'number' && Number.isFinite(parsed.baseSolvedQuestions)
+          ? parsed.baseSolvedQuestions
+          : DEFAULT_PROGRESS.baseSolvedQuestions,
+      cityRank:
+        typeof parsed.cityRank === 'number' && Number.isFinite(parsed.cityRank)
+          ? parsed.cityRank
+          : DEFAULT_PROGRESS.cityRank,
+      dailyGoal:
+        typeof parsed.dailyGoal === 'number' && Number.isFinite(parsed.dailyGoal)
+          ? parsed.dailyGoal
+          : DEFAULT_PROGRESS.dailyGoal,
+      targetExamYear:
+        typeof parsed.targetExamYear === 'number' && Number.isFinite(parsed.targetExamYear)
+          ? parsed.targetExamYear
+          : DEFAULT_PROGRESS.targetExamYear,
+      solvedPyqIds: Array.isArray(parsed.solvedPyqIds)
+        ? parsed.solvedPyqIds
+        : DEFAULT_PROGRESS.solvedPyqIds,
+      completedLectureIds: Array.isArray(parsed.completedLectureIds)
+        ? parsed.completedLectureIds
+        : DEFAULT_PROGRESS.completedLectureIds,
+      bookmarkedFormulaIds: Array.isArray(parsed.bookmarkedFormulaIds)
+        ? parsed.bookmarkedFormulaIds
+        : DEFAULT_PROGRESS.bookmarkedFormulaIds,
+      mockHistory: Array.isArray(parsed.mockHistory)
+        ? parsed.mockHistory
+        : DEFAULT_PROGRESS.mockHistory,
+      grandMockHistory: Array.isArray(parsed.grandMockHistory)
+        ? parsed.grandMockHistory
+        : DEFAULT_PROGRESS.grandMockHistory
+    };
   } catch {
     return DEFAULT_PROGRESS;
   }

@@ -10,6 +10,12 @@ import { GRAND_MOCK_7 } from './mock7';
 import { GRAND_MOCK_8 } from './mock8';
 import { GRAND_MOCK_9 } from './mock9';
 import { GRAND_MOCK_10 } from './mock10';
+import { GRAND_MOCK_11 } from './mock11';
+import { GRAND_MOCK_12 } from './mock12';
+import { GRAND_MOCK_13 } from './mock13';
+import { GRAND_MOCK_14 } from './mock14';
+import { GRAND_MOCK_15 } from './mock15';
+import { getGeneratedGrandMock } from './generatedBank';
 
 export interface GrandMockSummary {
   mockNumber: number;
@@ -30,11 +36,29 @@ const GRAND_MOCK_BANK: Record<number, GrandMockQuestion[]> = {
   7: GRAND_MOCK_7,
   8: GRAND_MOCK_8,
   9: GRAND_MOCK_9,
-  10: GRAND_MOCK_10
+  10: GRAND_MOCK_10,
+  11: GRAND_MOCK_11,
+  12: GRAND_MOCK_12,
+  13: GRAND_MOCK_13,
+  14: GRAND_MOCK_14,
+  15: GRAND_MOCK_15
 };
 
+let initialStems: Set<string> | null = null;
+function getInitialStems(): Set<string> {
+  if (initialStems) return initialStems;
+  const set = new Set<string>();
+  for (const qs of Object.values(GRAND_MOCK_BANK)) {
+    for (const q of qs) {
+      set.add(q.question.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim());
+    }
+  }
+  initialStems = set;
+  return set;
+}
+
 export const TOTAL_GRAND_MOCKS = 100;
-export const READY_GRAND_MOCK_COUNT = Object.keys(GRAND_MOCK_BANK).length;
+export const READY_GRAND_MOCK_COUNT = TOTAL_GRAND_MOCKS;
 
 export const GRAND_MOCK_LIST: GrandMockSummary[] = Array.from(
   { length: TOTAL_GRAND_MOCKS },
@@ -46,13 +70,17 @@ export const GRAND_MOCK_LIST: GrandMockSummary[] = Array.from(
       totalQuestions: GRAND_MOCK_BLUEPRINT.total,
       durationMinutes: GRAND_MOCK_BLUEPRINT.durationMinutes,
       maxMarks: GRAND_MOCK_BLUEPRINT.maxMarks,
-      isReady: Boolean(GRAND_MOCK_BANK[mockNumber])
+      isReady: true
     };
   }
 );
 
 export function getGrandMockQuestions(mockNumber: number): GrandMockQuestion[] | null {
-  return GRAND_MOCK_BANK[mockNumber] ?? null;
+  if (GRAND_MOCK_BANK[mockNumber]) return GRAND_MOCK_BANK[mockNumber];
+  if (mockNumber >= 16 && mockNumber <= TOTAL_GRAND_MOCKS) {
+    return getGeneratedGrandMock(mockNumber, getInitialStems());
+  }
+  return null;
 }
 
 export { GRAND_MOCK_BLUEPRINT };
