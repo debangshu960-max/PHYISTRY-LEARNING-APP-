@@ -20,6 +20,7 @@ import { HomeView } from './components/HomeView';
 import { ClassesView } from './components/ClassesView';
 import { TestsView } from './components/TestsView';
 import { ProfileView } from './components/ProfileView';
+import { AboutView } from './components/AboutView';
 import { ChapterDetailView } from './components/ChapterDetailView';
 import { MockTestModal } from './components/MockTestModal';
 import { ChapterTestModal } from './components/ChapterTestModal';
@@ -100,6 +101,9 @@ function loadProgress(): UserProgress {
 }
 
 export default function App() {
+  const [pathname, setPathname] = useState<string>(() =>
+    typeof window !== 'undefined' ? window.location.pathname : '/'
+  );
   const [activeTab, setActiveTab] = useState<MainTab>('home');
   const [trackFilter, setTrackFilter] = useState<TrackFilter>('all');
   const [selectedChapter, setSelectedChapter] = useState<{
@@ -114,6 +118,84 @@ export default function App() {
   const [progressSheet, setProgressSheet] = useState<'streak' | 'solved' | 'rank' | null>(null);
   const [notifications, setNotifications] = useState<AppNotification[]>(INITIAL_NOTIFICATIONS);
   const [progress, setProgress] = useState<UserProgress>(loadProgress);
+
+  const isAboutPage = pathname.replace(/\/+$/, '') === '/about';
+
+  useEffect(() => {
+    const handlePopState = () => setPathname(window.location.pathname);
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  useEffect(() => {
+    const title = isAboutPage
+      ? 'About Physitry | Founded by Debangshu Panda'
+      : 'PHYSITRY - NEET PHYSICS';
+    const description = isAboutPage
+      ? 'Physitry is a free NEET Physics and Chemistry learning app founded by Debangshu Panda.'
+      : 'Master NEET Physics for Class 11 & 12 with lectures, crisp notes, PYQ bank, formula sheets, and full mock tests.';
+    const pageUrl = `${window.location.origin}${isAboutPage ? '/about' : '/'}`;
+
+    document.title = title;
+
+    const upsertMeta = (attr: 'name' | 'property', key: string, content: string) => {
+      let tag = document.head.querySelector(`meta[${attr}="${key}"]`) as HTMLMetaElement | null;
+      if (!tag) {
+        tag = document.createElement('meta');
+        tag.setAttribute(attr, key);
+        document.head.appendChild(tag);
+      }
+      tag.setAttribute('content', content);
+    };
+
+    upsertMeta('name', 'description', description);
+    upsertMeta('property', 'og:title', title);
+    upsertMeta('property', 'og:description', description);
+    upsertMeta('property', 'og:url', pageUrl);
+    upsertMeta('property', 'og:site_name', 'Physitry');
+    upsertMeta('name', 'twitter:title', title);
+    upsertMeta('name', 'twitter:description', description);
+
+    let canonical = document.head.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
+    if (!canonical) {
+      canonical = document.createElement('link');
+      canonical.setAttribute('rel', 'canonical');
+      document.head.appendChild(canonical);
+    }
+    canonical.setAttribute('href', pageUrl);
+
+    const schemaPayload = {
+      '@context': 'https://schema.org',
+      '@type': 'Organization',
+      name: 'Physitry',
+      url: window.location.origin,
+      description:
+        'Physitry is a free NEET Physics and Chemistry learning app founded by Debangshu Panda.',
+      founder: {
+        '@type': 'Person',
+        name: 'Debangshu Panda'
+      }
+    };
+
+    let schemaTag = document.head.querySelector(
+      'script#physitry-org-schema'
+    ) as HTMLScriptElement | null;
+    if (!schemaTag) {
+      schemaTag = document.createElement('script');
+      schemaTag.id = 'physitry-org-schema';
+      schemaTag.type = 'application/ld+json';
+      document.head.appendChild(schemaTag);
+    }
+    schemaTag.textContent = JSON.stringify(schemaPayload);
+  }, [isAboutPage]);
+
+  const navigateTo = (nextPath: string) => {
+    if (window.location.pathname !== nextPath) {
+      window.history.pushState({}, '', nextPath);
+    }
+    setPathname(nextPath);
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  };
 
   useEffect(() => {
     try {
@@ -229,7 +311,20 @@ export default function App() {
       <div className="relative min-h-dvh w-full max-w-[430px] bg-[#050B1F] shadow-[0_0_60px_rgba(0,0,0,0.65)] sm:border-x sm:border-[#F5C542]/18">
         {/* Main Active Screen */}
         <main>
-          {selectedChapter ? (
+          {isAboutPage ? (
+            <AboutView
+              onBackHome={() => {
+                setSelectedChapter(null);
+                setActiveTab('home');
+                navigateTo('/');
+              }}
+              onOpenTests={() => {
+                setSelectedChapter(null);
+                setActiveTab('tests');
+                navigateTo('/');
+              }}
+            />
+          ) : selectedChapter ? (
             <ChapterDetailView
               chapter={selectedChapter.chapter}
               initialTab={selectedChapter.tab}
@@ -282,8 +377,33 @@ export default function App() {
           )}
         </main>
 
+        {/* Subtle App Footer with /about link */}
+        {!selectedChapter && (
+          <footer className="relative z-10 -mt-20 px-4 pt-3 pb-[90px]">
+            <div className="flex items-center justify-start gap-3 border-t border-[#F5C542]/15 pt-3 text-[11.5px] text-[#8FA2CF]">
+              <span>© Physitry</span>
+              <span aria-hidden="true" className="text-[#F5C542]/40">
+                ·
+              </span>
+              <a
+                href="/about"
+                onClick={(e) => {
+                  e.preventDefault();
+                  setSelectedChapter(null);
+                  navigateTo('/about');
+                }}
+                className={`font-semibold underline-offset-4 transition-colors hover:text-[#FFE184] hover:underline ${
+                  isAboutPage ? 'text-[#F5C542]' : 'text-[#C7D4F5]'
+                }`}
+              >
+                About Physitry
+              </a>
+            </div>
+          </footer>
+        )}
+
         {/* Floating Action Button — Right side, pill shaped (Purple: Mock Test) */}
-        {!selectedChapter && !activeMockTest && !activeChapterTest && activeGrandMock === null && (
+        {!isAboutPage && !selectedChapter && !activeMockTest && !activeChapterTest && activeGrandMock === null && (
           <div className="pointer-events-none fixed bottom-[82px] left-1/2 z-30 flex w-full max-w-[430px] -translate-x-1/2 flex-col items-end gap-2.5 pr-4">
             <button
               type="button"
@@ -304,7 +424,7 @@ export default function App() {
         >
           {navItems.map((item) => {
             const Icon = item.icon;
-            const isActive = !selectedChapter && activeTab === item.id;
+            const isActive = !isAboutPage && !selectedChapter && activeTab === item.id;
             return (
               <button
                 key={item.id}
@@ -312,7 +432,11 @@ export default function App() {
                 onClick={() => {
                   setSelectedChapter(null);
                   setActiveTab(item.id);
-                  window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+                  if (isAboutPage) {
+                    navigateTo('/');
+                  } else {
+                    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+                  }
                 }}
                 aria-current={isActive ? 'page' : undefined}
                 className={`relative flex h-12 flex-col items-center justify-center gap-1 rounded-xl transition-colors ${
