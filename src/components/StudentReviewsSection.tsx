@@ -68,7 +68,8 @@ function getFriendlyError(err: unknown): string {
     return 'Sign-in cancelled. Please try again.';
   }
   if (msg.includes('unauthorized-domain')) {
-    return 'This preview domain is not yet allowed for Google Sign-In.';
+    const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
+    return `Domain "${host}" is not authorized yet in Firebase Authentication → Settings → Authorized domains.`;
   }
   return 'Could not complete request right now. Please try again.';
 }
