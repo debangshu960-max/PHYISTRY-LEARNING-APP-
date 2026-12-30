@@ -4,7 +4,7 @@
 - Collection: `/studentReviews/{reviewId}`
 - Every document represents a single **public**, **non-PII** student review (`isPublic == true`). No email, phone number, or address is stored.
 - `reviewId` must match `^[a-zA-Z0-9_\-]+$` and be at most 128 characters.
-- Only verified signed-in users (`request.auth != null && request.auth.token.email_verified == true`) can create a review.
+- Only verified signed-in users (`request.auth.token.email_verified == true`) or Google Sign-In users (`request.auth.token.firebase.sign_in_provider == 'google.com'`) can create a review.
 - `authorUid` must strictly equal `request.auth.uid`.
 - Only the required keys (`authorUid`, `name`, `classLabel`, `rating`, `comment`, `isPublic`, `createdAt`) are allowed on creation (no shadow/ghost fields).
 - `name`: string, length `1..60`.
@@ -14,7 +14,7 @@
 - `isPublic`: strictly `true`.
 - `createdAt`: strictly `request.time`.
 - Reviews are immutable (`allow update: if false;`) to prevent bait-and-switch edits.
-- Only the original author (`existing().authorUid == request.auth.uid`) or verified founder moderator (`request.auth.token.email == 'abhapanda24@gmail.com' && request.auth.token.email_verified == true`) can delete a review.
+- Only the original author (`request.auth != null && existing().authorUid == request.auth.uid`) or verified founder moderator (`request.auth.token.email == 'abhapanda24@gmail.com' && request.auth.token.email_verified == true`) can delete a review.
 - Every `list` query must filter `where('isPublic', '==', true)` because `allow list` verifies `existing().isPublic == true`.
 
 ## 2. Adversarial ("Dirty Dozen") Payloads Rejected by Rules

@@ -28,6 +28,13 @@ service cloud.firestore {
       return isSignedIn() && request.auth.token.email_verified == true;
     }
 
+    function canPostReview() {
+      return isSignedIn() && (
+        request.auth.token.email_verified == true ||
+        request.auth.token.firebase.sign_in_provider == 'google.com'
+      );
+    }
+
     function isFounderModerator() {
       return isVerifiedUser() && request.auth.token.email == 'abhapanda24@gmail.com';
     }
@@ -76,13 +83,15 @@ service cloud.firestore {
     match /studentReviews/{reviewId} {
       allow get: if isValidId(reviewId) && existing().isPublic == true;
       allow list: if existing().isPublic == true;
-      allow create: if isVerifiedUser()
+      allow create: if canPostReview()
         && isValidId(reviewId)
         && isValidStudentReview(incoming());
       allow update: if false;
       allow delete: if isValidId(reviewId)
-        && isVerifiedUser()
-        && (existing().authorUid == request.auth.uid || isFounderModerator());
+        && (
+          (isSignedIn() && existing().authorUid == request.auth.uid) ||
+          isFounderModerator()
+        );
     }
   }
 }
