@@ -1,0 +1,66 @@
+{
+  "entities": {
+    "StudentReview": {
+      "title": "StudentReview",
+      "description": "A public student review and star rating for Physitry submitted by a verified signed-in student. Contains no PII (no email, phone, or address).",
+      "type": "object",
+      "properties": {
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the review author (immutable)."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Display name chosen by the student."
+        },
+        "classLabel": {
+          "type": "string",
+          "enum": ["Class 11", "Class 12", "Dropper"],
+          "description": "Student preparation cohort."
+        },
+        "rating": {
+          "type": "integer",
+          "enum": [1, 2, 3, 4, 5],
+          "description": "Star rating from 1 to 5."
+        },
+        "comment": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "description": "Short review text written by the student."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Must be true so the review appears in the public Student Reviews feed."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set strictly to request.time on creation."
+        }
+      },
+      "required": [
+        "authorUid",
+        "name",
+        "classLabel",
+        "rating",
+        "comment",
+        "isPublic",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/studentReviews/{reviewId}": {
+      "schema": {
+        "$ref": "#/entities/StudentReview"
+      },
+      "description": "Publicly readable collection of student reviews created by verified Google-signed-in students. Supports owner or founder deletion."
+    }
+  }
+}

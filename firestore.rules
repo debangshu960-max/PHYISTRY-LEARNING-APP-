@@ -1,0 +1,88 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Shared hardened primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isFounderModerator() {
+      return isVerifiedUser() && request.auth.token.email == 'abhapanda24@gmail.com';
+    }
+
+    // Pillar 2: Strict validation blueprint matching firebase-blueprint.json
+    function isValidStudentReview(data) {
+      return data.keys().hasAll([
+          'authorUid',
+          'name',
+          'classLabel',
+          'rating',
+          'comment',
+          'isPublic',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'authorUid',
+          'name',
+          'classLabel',
+          'rating',
+          'comment',
+          'isPublic',
+          'createdAt'
+        ])
+        && data.authorUid is string
+        && isValidId(data.authorUid)
+        && data.authorUid == request.auth.uid
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 60
+        && data.classLabel is string
+        && data.classLabel in ['Class 11', 'Class 12', 'Dropper']
+        && data.rating is int
+        && data.rating >= 1
+        && data.rating <= 5
+        && data.comment is string
+        && data.comment.size() >= 1
+        && data.comment.size() <= 300
+        && data.isPublic is bool
+        && data.isPublic == true
+        && data.createdAt is timestamp
+        && data.createdAt == request.time;
+    }
+
+    // Public non-PII Student Reviews collection
+    match /studentReviews/{reviewId} {
+      allow get: if isValidId(reviewId) && existing().isPublic == true;
+      allow list: if existing().isPublic == true;
+      allow create: if isVerifiedUser()
+        && isValidId(reviewId)
+        && isValidStudentReview(incoming());
+      allow update: if false;
+      allow delete: if isValidId(reviewId)
+        && isVerifiedUser()
+        && (existing().authorUid == request.auth.uid || isFounderModerator());
+    }
+  }
+}
