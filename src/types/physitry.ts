@@ -92,6 +92,15 @@ export interface MahadanobTest02AttemptRecord {
   completedAt: string;
 }
 
+export interface StudentReview {
+  id: string;
+  name: string;
+  classLabel: 'Class 11' | 'Class 12' | 'Dropper';
+  rating: 1 | 2 | 3 | 4 | 5;
+  comment: string;
+  createdAt: string;
+}
+
 export interface UserProgress {
   streakDays: number;
   baseSolvedQuestions: number;
@@ -103,6 +112,7 @@ export interface UserProgress {
   grandMockHistory?: GrandMockAttempt[];
   mahadanobPhysicsHistory?: MahadanobPhysicsAttemptRecord[];
   mahadanobTest02History?: MahadanobTest02AttemptRecord[];
+  studentReviews?: StudentReview[];
   dailyGoal: number;
   targetExamYear: number;
   remindersEnabled: boolean;

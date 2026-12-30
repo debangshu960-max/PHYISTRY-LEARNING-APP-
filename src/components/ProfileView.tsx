@@ -8,9 +8,10 @@ import {
   CheckCircle2,
   Target
 } from 'lucide-react';
-import { Chapter, UserProgress } from '../types/physitry';
+import { Chapter, StudentReview, UserProgress } from '../types/physitry';
 import { FOUNDER_IMAGE } from '../data/mockTests';
 import { InstallAppCard } from './InstallAppCard';
+import { StudentReviewsSection } from './StudentReviewsSection';
 
 interface ProfileViewProps {
   chapters: Chapter[];
@@ -19,6 +20,8 @@ interface ProfileViewProps {
   onOpenSettings: () => void;
   onResetProgress: () => void;
   onOpenFormulaSheet: () => void;
+  onAddReview: (review: Omit<StudentReview, 'id' | 'createdAt'>) => void;
+  onDeleteReview: (id: string) => void;
 }
 
 export function ProfileView({
@@ -27,7 +30,9 @@ export function ProfileView({
   onUpdateGoal,
   onOpenSettings,
   onResetProgress,
-  onOpenFormulaSheet
+  onOpenFormulaSheet,
+  onAddReview,
+  onDeleteReview
 }: ProfileViewProps) {
   const [confirmReset, setConfirmReset] = useState(false);
   const [imgFailed, setImgFailed] = useState(false);
@@ -178,6 +183,13 @@ export function ProfileView({
         </div>
         <span className="text-xs font-bold text-[#F5C542]">View</span>
       </button>
+
+      {/* Student Reviews */}
+      <StudentReviewsSection
+        reviews={progress.studentReviews ?? []}
+        onAddReview={onAddReview}
+        onDeleteReview={onDeleteReview}
+      />
 
       {/* Install Android App / Export APK */}
       <InstallAppCard />

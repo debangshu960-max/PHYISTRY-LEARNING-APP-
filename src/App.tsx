@@ -13,6 +13,7 @@ import {
   MainTab,
   MockAttempt,
   MockTest,
+  StudentReview,
   TrackFilter,
   UserProgress
 } from './types/physitry';
@@ -50,6 +51,7 @@ const DEFAULT_PROGRESS: UserProgress = {
   grandMockHistory: [],
   mahadanobPhysicsHistory: [],
   mahadanobTest02History: [],
+  studentReviews: [],
   dailyGoal: 40,
   targetExamYear: 2025,
   remindersEnabled: true,
@@ -107,7 +109,10 @@ function loadProgress(): UserProgress {
         : DEFAULT_PROGRESS.mahadanobPhysicsHistory,
       mahadanobTest02History: Array.isArray(parsed.mahadanobTest02History)
         ? parsed.mahadanobTest02History
-        : DEFAULT_PROGRESS.mahadanobTest02History
+        : DEFAULT_PROGRESS.mahadanobTest02History,
+      studentReviews: Array.isArray(parsed.studentReviews)
+        ? parsed.studentReviews
+        : DEFAULT_PROGRESS.studentReviews
     };
   } catch {
     return DEFAULT_PROGRESS;
@@ -298,6 +303,29 @@ export default function App() {
     }));
   };
 
+  const handleAddReview = (review: Omit<StudentReview, 'id' | 'createdAt'>) => {
+    const newReview: StudentReview = {
+      ...review,
+      id: `rev-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      createdAt: new Date().toLocaleDateString('en-IN', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric'
+      })
+    };
+    setProgress((prev) => ({
+      ...prev,
+      studentReviews: [newReview, ...(prev.studentReviews ?? [])].slice(0, 100)
+    }));
+  };
+
+  const handleDeleteReview = (id: string) => {
+    setProgress((prev) => ({
+      ...prev,
+      studentReviews: (prev.studentReviews ?? []).filter((r) => r.id !== id)
+    }));
+  };
+
   const handleNotificationAction = (n: AppNotification) => {
     setNotifications((prev) =>
       prev.map((item) => (item.id === n.id ? { ...item, unread: false } : item))
@@ -405,6 +433,8 @@ export default function App() {
               onOpenSettings={() => setShowSettings(true)}
               onResetProgress={() => setProgress(DEFAULT_PROGRESS)}
               onOpenFormulaSheet={() => handleSelectTrack('formulas')}
+              onAddReview={handleAddReview}
+              onDeleteReview={handleDeleteReview}
             />
           )}
         </main>
