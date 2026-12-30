@@ -9,6 +9,7 @@ import {
   ChapterTest,
   GrandMockAttempt,
   MahadanobPhysicsAttemptRecord,
+  MahadanobTest02AttemptRecord,
   MainTab,
   MockAttempt,
   MockTest,
@@ -18,6 +19,7 @@ import {
 import { getChapterTest } from './data/chapterTests';
 import { getGrandMockQuestions } from './data/grandMocks';
 import { MAHADANOB_PART_1 } from './data/mahadanob/part1';
+import { MAHADANOB_TEST_02_QUESTIONS } from './data/mahadanob/test02';
 import { HomeView } from './components/HomeView';
 import { ClassesView } from './components/ClassesView';
 import { TestsView } from './components/TestsView';
@@ -28,6 +30,7 @@ import { MockTestModal } from './components/MockTestModal';
 import { ChapterTestModal } from './components/ChapterTestModal';
 import { GrandMockModal } from './components/GrandMockModal';
 import { MahadanobPhysicsModal } from './components/MahadanobPhysicsModal';
+import { MahadanobTest02Modal } from './components/MahadanobTest02Modal';
 import {
   NotificationsSheet,
   ProgressDetailSheet,
@@ -46,6 +49,7 @@ const DEFAULT_PROGRESS: UserProgress = {
   mockHistory: [],
   grandMockHistory: [],
   mahadanobPhysicsHistory: [],
+  mahadanobTest02History: [],
   dailyGoal: 40,
   targetExamYear: 2025,
   remindersEnabled: true,
@@ -100,7 +104,10 @@ function loadProgress(): UserProgress {
         : DEFAULT_PROGRESS.grandMockHistory,
       mahadanobPhysicsHistory: Array.isArray(parsed.mahadanobPhysicsHistory)
         ? parsed.mahadanobPhysicsHistory
-        : DEFAULT_PROGRESS.mahadanobPhysicsHistory
+        : DEFAULT_PROGRESS.mahadanobPhysicsHistory,
+      mahadanobTest02History: Array.isArray(parsed.mahadanobTest02History)
+        ? parsed.mahadanobTest02History
+        : DEFAULT_PROGRESS.mahadanobTest02History
     };
   } catch {
     return DEFAULT_PROGRESS;
@@ -121,6 +128,7 @@ export default function App() {
   const [activeChapterTest, setActiveChapterTest] = useState<ChapterTest | null>(null);
   const [activeGrandMock, setActiveGrandMock] = useState<number | null>(null);
   const [activeMahadanobPhysics, setActiveMahadanobPhysics] = useState(false);
+  const [activeMahadanobTest02, setActiveMahadanobTest02] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [progressSheet, setProgressSheet] = useState<'streak' | 'solved' | 'rank' | null>(null);
@@ -283,6 +291,13 @@ export default function App() {
     }));
   };
 
+  const handleCompleteMahadanobTest02 = (attempt: MahadanobTest02AttemptRecord) => {
+    setProgress((prev) => ({
+      ...prev,
+      mahadanobTest02History: [attempt, ...(prev.mahadanobTest02History ?? [])].slice(0, 50)
+    }));
+  };
+
   const handleNotificationAction = (n: AppNotification) => {
     setNotifications((prev) =>
       prev.map((item) => (item.id === n.id ? { ...item, unread: false } : item))
@@ -380,6 +395,7 @@ export default function App() {
               onStartChapterTest={openChapterTest}
               onStartGrandMock={openGrandMock}
               onStartMahadanobPhysics={() => setActiveMahadanobPhysics(true)}
+              onStartMahadanobTest02={() => setActiveMahadanobTest02(true)}
             />
           ) : (
             <ProfileView
@@ -419,7 +435,7 @@ export default function App() {
         )}
 
         {/* Floating Action Button — Right side, pill shaped (Purple: Mock Test) */}
-        {!isAboutPage && !selectedChapter && !activeMockTest && !activeChapterTest && activeGrandMock === null && !activeMahadanobPhysics && (
+        {!isAboutPage && !selectedChapter && !activeMockTest && !activeChapterTest && activeGrandMock === null && !activeMahadanobPhysics && !activeMahadanobTest02 && (
           <div className="pointer-events-none fixed bottom-[82px] left-1/2 z-30 flex w-full max-w-[430px] -translate-x-1/2 flex-col items-end gap-2.5 pr-4">
             <button
               type="button"
@@ -489,6 +505,15 @@ export default function App() {
             questions={MAHADANOB_PART_1}
             onClose={() => setActiveMahadanobPhysics(false)}
             onComplete={handleCompleteMahadanobPhysics}
+          />
+        )}
+
+        {/* Timed Mahadanob Test -02 (10 Qs, 45 min, Sec A MCQ + Sec B Numerical) */}
+        {activeMahadanobTest02 && (
+          <MahadanobTest02Modal
+            questions={MAHADANOB_TEST_02_QUESTIONS}
+            onClose={() => setActiveMahadanobTest02(false)}
+            onComplete={handleCompleteMahadanobTest02}
           />
         )}
 

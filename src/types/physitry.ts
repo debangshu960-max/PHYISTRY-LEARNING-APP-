@@ -80,6 +80,18 @@ export interface MahadanobPhysicsAttemptRecord {
   completedAt: string;
 }
 
+export interface MahadanobTest02AttemptRecord {
+  id: string;
+  score: number;
+  maxScore: number;
+  correct: number;
+  wrong: number;
+  skipped: number;
+  accuracy: number;
+  timeTakenSeconds: number;
+  completedAt: string;
+}
+
 export interface UserProgress {
   streakDays: number;
   baseSolvedQuestions: number;
@@ -90,6 +102,7 @@ export interface UserProgress {
   mockHistory: MockAttempt[];
   grandMockHistory?: GrandMockAttempt[];
   mahadanobPhysicsHistory?: MahadanobPhysicsAttemptRecord[];
+  mahadanobTest02History?: MahadanobTest02AttemptRecord[];
   dailyGoal: number;
   targetExamYear: number;
   remindersEnabled: boolean;
