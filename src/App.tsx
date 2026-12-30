@@ -8,6 +8,7 @@ import {
   ChapterTab,
   ChapterTest,
   GrandMockAttempt,
+  MahadanobPhysicsAttemptRecord,
   MainTab,
   MockAttempt,
   MockTest,
@@ -16,6 +17,7 @@ import {
 } from './types/physitry';
 import { getChapterTest } from './data/chapterTests';
 import { getGrandMockQuestions } from './data/grandMocks';
+import { MAHADANOB_PART_1 } from './data/mahadanob/part1';
 import { HomeView } from './components/HomeView';
 import { ClassesView } from './components/ClassesView';
 import { TestsView } from './components/TestsView';
@@ -25,6 +27,7 @@ import { ChapterDetailView } from './components/ChapterDetailView';
 import { MockTestModal } from './components/MockTestModal';
 import { ChapterTestModal } from './components/ChapterTestModal';
 import { GrandMockModal } from './components/GrandMockModal';
+import { MahadanobPhysicsModal } from './components/MahadanobPhysicsModal';
 import {
   NotificationsSheet,
   ProgressDetailSheet,
@@ -42,6 +45,7 @@ const DEFAULT_PROGRESS: UserProgress = {
   cityRank: 45,
   mockHistory: [],
   grandMockHistory: [],
+  mahadanobPhysicsHistory: [],
   dailyGoal: 40,
   targetExamYear: 2025,
   remindersEnabled: true,
@@ -93,7 +97,10 @@ function loadProgress(): UserProgress {
         : DEFAULT_PROGRESS.mockHistory,
       grandMockHistory: Array.isArray(parsed.grandMockHistory)
         ? parsed.grandMockHistory
-        : DEFAULT_PROGRESS.grandMockHistory
+        : DEFAULT_PROGRESS.grandMockHistory,
+      mahadanobPhysicsHistory: Array.isArray(parsed.mahadanobPhysicsHistory)
+        ? parsed.mahadanobPhysicsHistory
+        : DEFAULT_PROGRESS.mahadanobPhysicsHistory
     };
   } catch {
     return DEFAULT_PROGRESS;
@@ -113,6 +120,7 @@ export default function App() {
   const [activeMockTest, setActiveMockTest] = useState<MockTest | null>(null);
   const [activeChapterTest, setActiveChapterTest] = useState<ChapterTest | null>(null);
   const [activeGrandMock, setActiveGrandMock] = useState<number | null>(null);
+  const [activeMahadanobPhysics, setActiveMahadanobPhysics] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [progressSheet, setProgressSheet] = useState<'streak' | 'solved' | 'rank' | null>(null);
@@ -268,6 +276,13 @@ export default function App() {
     }));
   };
 
+  const handleCompleteMahadanobPhysics = (attempt: MahadanobPhysicsAttemptRecord) => {
+    setProgress((prev) => ({
+      ...prev,
+      mahadanobPhysicsHistory: [attempt, ...(prev.mahadanobPhysicsHistory ?? [])].slice(0, 50)
+    }));
+  };
+
   const handleNotificationAction = (n: AppNotification) => {
     setNotifications((prev) =>
       prev.map((item) => (item.id === n.id ? { ...item, unread: false } : item))
@@ -364,6 +379,7 @@ export default function App() {
               onStartTest={(test) => setActiveMockTest(test)}
               onStartChapterTest={openChapterTest}
               onStartGrandMock={openGrandMock}
+              onStartMahadanobPhysics={() => setActiveMahadanobPhysics(true)}
             />
           ) : (
             <ProfileView
@@ -403,7 +419,7 @@ export default function App() {
         )}
 
         {/* Floating Action Button — Right side, pill shaped (Purple: Mock Test) */}
-        {!isAboutPage && !selectedChapter && !activeMockTest && !activeChapterTest && activeGrandMock === null && (
+        {!isAboutPage && !selectedChapter && !activeMockTest && !activeChapterTest && activeGrandMock === null && !activeMahadanobPhysics && (
           <div className="pointer-events-none fixed bottom-[82px] left-1/2 z-30 flex w-full max-w-[430px] -translate-x-1/2 flex-col items-end gap-2.5 pr-4">
             <button
               type="button"
@@ -464,6 +480,15 @@ export default function App() {
             test={activeChapterTest}
             onClose={() => setActiveChapterTest(null)}
             onComplete={handleCompleteMock}
+          />
+        )}
+
+        {/* Timed Mahadanob Test — Physics Part (45 Qs, 60 min, with diagrams) */}
+        {activeMahadanobPhysics && (
+          <MahadanobPhysicsModal
+            questions={MAHADANOB_PART_1}
+            onClose={() => setActiveMahadanobPhysics(false)}
+            onComplete={handleCompleteMahadanobPhysics}
           />
         )}
 

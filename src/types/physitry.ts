@@ -66,6 +66,20 @@ export interface MockTest {
   questionIds: { chapterId: string; pyqId: string }[];
 }
 
+export interface MahadanobPhysicsAttemptRecord {
+  id: string;
+  score: number;
+  maxScore: number;
+  correct: number;
+  wrong: number;
+  skipped: number;
+  accuracy: number;
+  timeTakenSeconds: number;
+  expectedPercentile: number;
+  expectedRankRange: string;
+  completedAt: string;
+}
+
 export interface UserProgress {
   streakDays: number;
   baseSolvedQuestions: number;
@@ -75,6 +89,7 @@ export interface UserProgress {
   cityRank: number;
   mockHistory: MockAttempt[];
   grandMockHistory?: GrandMockAttempt[];
+  mahadanobPhysicsHistory?: MahadanobPhysicsAttemptRecord[];
   dailyGoal: number;
   targetExamYear: number;
   remindersEnabled: boolean;

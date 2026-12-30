@@ -16,6 +16,7 @@ interface TestsViewProps {
   onStartTest: (test: MockTest) => void;
   onStartChapterTest: (chapterId: string) => void;
   onStartGrandMock: (mockNumber: number) => void;
+  onStartMahadanobPhysics: () => void;
 }
 
 export function TestsView({
@@ -23,7 +24,8 @@ export function TestsView({
   progress,
   onStartTest: _onStartTest,
   onStartChapterTest,
-  onStartGrandMock
+  onStartGrandMock,
+  onStartMahadanobPhysics
 }: TestsViewProps) {
   const [section, setSection] = useState<'chapter' | 'grand'>('chapter');
   const [classFilter, setClassFilter] = useState<'all' | 11 | 12>('all');
@@ -58,15 +60,27 @@ export function TestsView({
     return map;
   }, [grandHistory]);
 
-  const totalTestsTaken = progress.mockHistory.length + grandHistory.length;
+  const mahadanobHistory = useMemo(
+    () => progress.mahadanobPhysicsHistory ?? [],
+    [progress.mahadanobPhysicsHistory]
+  );
+
+  const mahadanobBest = useMemo(() => {
+    if (mahadanobHistory.length === 0) return null;
+    return Math.max(...mahadanobHistory.map((m) => m.score));
+  }, [mahadanobHistory]);
+
+  const totalTestsTaken =
+    progress.mockHistory.length + grandHistory.length + mahadanobHistory.length;
 
   const bestScore = useMemo(() => {
     const pcts: number[] = [
       ...progress.mockHistory.map((m) => Math.round((m.score / m.maxScore) * 100)),
-      ...grandHistory.map((g) => g.accuracy)
+      ...grandHistory.map((g) => g.accuracy),
+      ...mahadanobHistory.map((m) => m.accuracy)
     ];
     return pcts.length > 0 ? Math.max(...pcts) : null;
-  }, [progress.mockHistory, grandHistory]);
+  }, [progress.mockHistory, grandHistory, mahadanobHistory]);
 
   const filteredGrandMocks = useMemo(() => {
     const q = grandSearch.trim().toLowerCase();
@@ -131,6 +145,62 @@ export function TestsView({
           </p>
         </div>
       </div>
+
+      {/* Featured Mahadanob Test — Physics Part (45 PDF Questions) */}
+      <article className="rounded-2xl border border-[#F5C542]/45 bg-gradient-to-br from-[#14204D] via-[#0B1536] to-[#08122E] p-4 space-y-3 shadow-[0_10px_28px_rgba(245,197,66,0.12)]">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <p className="text-[10px] font-bold tracking-[0.12em] text-[#F5C542]">
+              MAHADANOB TEST · PHYSICS PART
+            </p>
+            <h2 className="mt-0.5 text-[15px] font-extrabold text-white leading-snug">
+              Mathematical Tools &amp; Vectors
+            </h2>
+            <p className="mt-0.5 text-[11px] text-[#C4B5FD]">
+              Physitry Special Mahadanob Test -01
+            </p>
+          </div>
+          {mahadanobBest !== null && (
+            <div className="shrink-0 text-right">
+              <p className="text-[10px] text-[#9FB0D9]">Best Score</p>
+              <p className="font-mono text-xs font-extrabold text-[#FFE184] tabular-nums">
+                {mahadanobBest}/180
+              </p>
+            </div>
+          )}
+        </div>
+
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-[#C7D4F5] tabular-nums">
+            <span>45 Qs</span>
+            <span className="inline-flex items-center gap-1">
+              <Clock className="h-3 w-3 text-[#F5C542]" />
+              60 min
+            </span>
+            <span>180 Marks</span>
+          </div>
+          <button
+            type="button"
+            onClick={onStartMahadanobPhysics}
+            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-[#F5C542] px-4 text-[11.5px] font-bold text-[#050B1F] shadow-[0_6px_16px_rgba(245,197,66,0.28)] transition-all hover:bg-[#FFE184] active:scale-[0.97] whitespace-nowrap"
+          >
+            <PlayCircle className="h-3.5 w-3.5" />
+            {mahadanobHistory.length > 0 ? 'Retake' : 'Start Physics'}
+          </button>
+        </div>
+
+        {mahadanobHistory.length > 0 && (
+          <div className="border-t border-[#F5C542]/18 pt-2 flex items-center justify-between text-[10.5px] text-[#9FB0D9] tabular-nums">
+            <span>
+              Last: <strong className="text-white">{mahadanobHistory[0].score}/180</strong> (
+              {mahadanobHistory[0].correct}R · {mahadanobHistory[0].wrong}W)
+            </span>
+            <span>
+              {mahadanobHistory.length} {mahadanobHistory.length === 1 ? 'attempt' : 'attempts'}
+            </span>
+          </div>
+        )}
+      </article>
 
       {/* Segmented Section Switch */}
       <div className="grid grid-cols-2 gap-1 rounded-2xl border border-[#F5C542]/28 bg-[#08122E] p-1">
