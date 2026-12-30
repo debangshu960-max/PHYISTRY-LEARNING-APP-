@@ -2,6 +2,7 @@ import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { LogOut, MessageSquarePlus, Star, Trash2 } from 'lucide-react';
 import {
   onAuthStateChanged,
+  sendEmailVerification,
   signInWithPopup,
   signOut,
   type User
@@ -89,12 +90,17 @@ export function StudentReviewsSection() {
   const [comment, setComment] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [needsVerification, setNeedsVerification] = useState(false);
+  const [verifyMessage, setVerifyMessage] = useState<string | null>(null);
+  const [sendingVerify, setSendingVerify] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   // Track Firebase Auth state
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
+      setNeedsVerification(false);
+      setVerifyMessage(null);
       if (currentUser?.displayName) {
         setName((prev) => (prev.trim() ? prev : currentUser.displayName!.slice(0, 60)));
       }
@@ -178,14 +184,57 @@ export function StudentReviewsSection() {
     }
   };
 
+  const handleSendVerification = async () => {
+    if (!user) return;
+    setSendingVerify(true);
+    setVerifyMessage(null);
+    setFormError(null);
+    try {
+      await sendEmailVerification(user);
+      setVerifyMessage(
+        `Verification link sent to ${user.email ?? 'your email'}. Open the link, then tap "I've Verified — Refresh".`
+      );
+    } catch (error) {
+      setFormError(getFriendlyError(error));
+    } finally {
+      setSendingVerify(false);
+    }
+  };
+
+  const handleRefreshVerification = async () => {
+    if (!user) return;
+    setSendingVerify(true);
+    setFormError(null);
+    setVerifyMessage(null);
+    try {
+      await user.reload();
+      const refreshed = auth.currentUser;
+      if (refreshed) {
+        const tokenRes = await refreshed.getIdTokenResult(true);
+        setUser(refreshed);
+        if (refreshed.emailVerified || tokenRes.claims.email_verified === true) {
+          setNeedsVerification(false);
+          setVerifyMessage('Email verified! You can publish your review now.');
+        } else {
+          setVerifyMessage('Still not verified yet. Please click the link sent to your email.');
+        }
+      }
+    } catch (error) {
+      setFormError(getFriendlyError(error));
+    } finally {
+      setSendingVerify(false);
+    }
+  };
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!user || !user.emailVerified) {
-      setFormError('Please sign in with a verified Google account to post a review.');
+    if (!user) {
+      setFormError('Please sign in with Google to post a review.');
       return;
     }
 
-    const cleanName = name.trim().slice(0, 60);
+    const fallbackName = (user.displayName ?? '').trim();
+    const cleanName = (name.trim() || fallbackName).slice(0, 60);
     const cleanComment = comment.trim().slice(0, 300);
 
     if (!cleanName) {
@@ -201,10 +250,26 @@ export function StudentReviewsSection() {
     const docId = `rev-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
     setFormError(null);
+    setVerifyMessage(null);
     setSubmitting(true);
     try {
+      // Refresh user & ID token so email_verified matches what Firestore rules see
+      await user.reload();
+      const current = auth.currentUser ?? user;
+      const tokenResult = await current.getIdTokenResult(true);
+      const isVerified = current.emailVerified || tokenResult.claims.email_verified === true;
+
+      if (!isVerified) {
+        setNeedsVerification(true);
+        setFormError(
+          `Your Google account (${current.email ?? 'account'}) is not marked email-verified yet in Firebase.`
+        );
+        return;
+      }
+
+      setNeedsVerification(false);
       await setDoc(doc(db, COLLECTION_PATH, docId), {
-        authorUid: user.uid,
+        authorUid: current.uid,
         name: cleanName,
         classLabel,
         rating: safeRating,
@@ -413,6 +478,33 @@ export function StudentReviewsSection() {
               </div>
 
               {formError && <p className="text-[11px] font-semibold text-rose-300">{formError}</p>}
+
+              {verifyMessage && (
+                <p className="rounded-lg border border-[#F5C542]/30 bg-[#F5C542]/10 px-2.5 py-2 text-[11px] text-[#FFE184]">
+                  {verifyMessage}
+                </p>
+              )}
+
+              {needsVerification && (
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    disabled={sendingVerify}
+                    onClick={handleSendVerification}
+                    className="h-9 rounded-lg border border-[#F5C542]/45 bg-[#08122E] text-[10.5px] font-bold text-[#FFE184] disabled:opacity-60"
+                  >
+                    Send Verify Email
+                  </button>
+                  <button
+                    type="button"
+                    disabled={sendingVerify}
+                    onClick={handleRefreshVerification}
+                    className="h-9 rounded-lg bg-[#F5C542] text-[10.5px] font-bold text-[#050B1F] disabled:opacity-60"
+                  >
+                    I&apos;ve Verified — Refresh
+                  </button>
+                </div>
+              )}
 
               <button
                 type="submit"
