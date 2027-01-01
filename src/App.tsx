@@ -31,6 +31,7 @@ import { ChapterTestModal } from './components/ChapterTestModal';
 import { GrandMockModal } from './components/GrandMockModal';
 import { MahadanobPhysicsModal } from './components/MahadanobPhysicsModal';
 import { MahadanobTest02Modal } from './components/MahadanobTest02Modal';
+import { NewYear2027Modal } from './components/NewYear2027Modal';
 import {
   NotificationsSheet,
   ProgressDetailSheet,
@@ -135,6 +136,13 @@ export default function App() {
   const [activeMahadanobTest02, setActiveMahadanobTest02] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [showNewYearModal, setShowNewYearModal] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem('physitry_ny_2027_seen_v1') !== '1';
+    } catch {
+      return false;
+    }
+  });
   const [progressSheet, setProgressSheet] = useState<'streak' | 'solved' | 'rank' | null>(null);
   const [notifications, setNotifications] = useState<AppNotification[]>(INITIAL_NOTIFICATIONS);
   const [progress, setProgress] = useState<UserProgress>(loadProgress);
@@ -568,6 +576,35 @@ export default function App() {
             onClose={() => setProgressSheet(null)}
           />
         )}
+
+        {showNewYearModal &&
+          !isAboutPage &&
+          !activeMockTest &&
+          !activeChapterTest &&
+          activeGrandMock === null &&
+          !activeMahadanobPhysics &&
+          !activeMahadanobTest02 && (
+            <NewYear2027Modal
+              onClose={() => {
+                setShowNewYearModal(false);
+                try {
+                  window.localStorage.setItem('physitry_ny_2027_seen_v1', '1');
+                } catch {
+                  // Ignore storage errors
+                }
+              }}
+              onStartTests={() => {
+                setShowNewYearModal(false);
+                try {
+                  window.localStorage.setItem('physitry_ny_2027_seen_v1', '1');
+                } catch {
+                  // Ignore storage errors
+                }
+                setSelectedChapter(null);
+                setActiveTab('tests');
+              }}
+            />
+          )}
       </div>
     </div>
   );

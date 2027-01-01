@@ -81,6 +81,15 @@ export const MOCK_TESTS: MockTest[] = [
 
 export const INITIAL_NOTIFICATIONS: AppNotification[] = [
   {
+    id: 'ny-2027',
+    title: 'Happy New Year 2027! 🎉',
+    body: 'Wishing every Physitry student great focus, high mock scores, and a dream NEET/JEE rank in 2027! — Debangshu Panda',
+    time: 'Just now',
+    unread: true,
+    actionType: 'mock',
+    targetId: 'mock-full-01'
+  },
+  {
     id: 'n1',
     title: 'NEET 2025 Grand Mock #01 is Live',
     body: 'Attempt 10 hand-picked high-weightage PYQs with +4 / −1 official marking.',
