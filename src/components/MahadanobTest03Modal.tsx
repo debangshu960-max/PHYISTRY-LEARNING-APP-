@@ -6,6 +6,7 @@ import {
   Download,
   Flag,
   Grid3X3,
+  Loader2,
   RotateCcw,
   Trophy,
   X
@@ -17,6 +18,7 @@ import {
 } from '../data/mahadanob/test03';
 import { MahadanobTest03AttemptRecord } from '../types/physitry';
 import { formatDuration } from '../data/grandMocks/scoring';
+import { downloadBrandedTestPdf } from '../lib/brandedPdf';
 
 interface MahadanobTest03ModalProps {
   questions: MahadanobTest03Question[];
@@ -145,6 +147,41 @@ export function MahadanobTest03Modal({
   const [submitted, setSubmitted] = useState(false);
   const [timeTakenSeconds, setTimeTakenSeconds] = useState(0);
   const [reviewFilter, setReviewFilter] = useState<'all' | 'wrong' | 'skipped' | 'correct'>('all');
+  const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
+
+  const handleDownloadPdf = async () => {
+    if (isDownloadingPdf) return;
+    setIsDownloadingPdf(true);
+    try {
+      await downloadBrandedTestPdf({
+        filename: 'Physitry_Learning_Mahadanob_Test_03.pdf',
+        title: MAHADANOB_TEST_03_META.title,
+        subtitle: MAHADANOB_TEST_03_META.subtitle,
+        durationMinutes: MAHADANOB_TEST_03_META.durationMinutes,
+        maxMarks: MAHADANOB_TEST_03_META.maxMarks,
+        markingScheme: '+4 / -1',
+        instructions: [
+          'Q1-Q20: Select one correct option. Q21-Q30: Enter a numerical value.',
+          'Correct answer: +4; Incorrect answer: -1; Unattempted: 0.',
+          'Use g = 10 m/s^2 wherever required. Take pi = 3.14 where needed.',
+          'The answer key and brief solutions are placed on a separate final page.'
+        ],
+        questions: questions.map((q) => ({
+          index: q.index,
+          section: q.section,
+          topic: q.topic,
+          question: q.question,
+          options: q.options,
+          correctIndex: q.correctIndex,
+          correctNumeric: q.correctNumeric,
+          unitLabel: q.unitLabel,
+          solution: q.solution
+        }))
+      });
+    } finally {
+      setIsDownloadingPdf(false);
+    }
+  };
 
   const currentQ = questions[currentIndex];
   const maxScore = MAHADANOB_TEST_03_META.maxMarks;
@@ -303,14 +340,19 @@ export function MahadanobTest03Modal({
                 </button>
               </>
             )}
-            <a
-              href={MAHADANOB_TEST_03_META.originalPdfUrl}
-              download="Mahadanob_Test_03_JEE_Main_Physics.pdf"
-              aria-label="Download original PDF paper"
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-[#FFE184]"
+            <button
+              type="button"
+              onClick={handleDownloadPdf}
+              disabled={isDownloadingPdf}
+              aria-label="Download branded PDF paper"
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-[#FFE184] disabled:opacity-60"
             >
-              <Download className="h-3.5 w-3.5" />
-            </a>
+              {isDownloadingPdf ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Download className="h-3.5 w-3.5" />
+              )}
+            </button>
             <button
               type="button"
               onClick={onClose}

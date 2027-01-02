@@ -3,9 +3,11 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  Download,
   FileImage,
   Flag,
   Grid3X3,
+  Loader2,
   RotateCcw,
   Trophy,
   X
@@ -16,6 +18,7 @@ import {
 } from '../data/mahadanob/test02';
 import { MahadanobTest02AttemptRecord } from '../types/physitry';
 import { formatDuration } from '../data/grandMocks/scoring';
+import { downloadBrandedTestPdf } from '../lib/brandedPdf';
 
 interface MahadanobTest02ModalProps {
   questions: MahadanobTest02Question[];
@@ -57,6 +60,41 @@ export function MahadanobTest02Modal({
   const [secondsLeft, setSecondsLeft] = useState(TOTAL_SECONDS);
   const [submitted, setSubmitted] = useState(false);
   const [timeTakenSeconds, setTimeTakenSeconds] = useState(0);
+  const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
+
+  const handleDownloadPdf = async () => {
+    if (isDownloadingPdf) return;
+    setIsDownloadingPdf(true);
+    try {
+      await downloadBrandedTestPdf({
+        filename: 'Physitry_Learning_Mahadanob_Test_02.pdf',
+        title: MAHADANOB_TEST_02_META.title,
+        subtitle: MAHADANOB_TEST_02_META.subtitle,
+        durationMinutes: MAHADANOB_TEST_02_META.durationMinutes,
+        maxMarks: MAHADANOB_TEST_02_META.maxMarks,
+        markingScheme: 'Sec A +4/-1 | Sec B +4/0',
+        instructions: [
+          'Section A (Q1-Q7): Single-correct MCQs (+4 correct, -1 wrong, 0 skipped).',
+          'Section B (Q8-Q10): Numerical value questions (+4 correct, 0 wrong/skipped).',
+          'Diagrams are embedded inline; answer key and solutions are on the final page.'
+        ],
+        questions: questions.map((q) => ({
+          index: q.index,
+          section: q.section,
+          topic: q.topic,
+          question: q.question,
+          diagramUrl: q.diagramUrl,
+          options: q.options,
+          correctIndex: q.correctIndex,
+          correctNumeric: q.correctNumeric,
+          unitLabel: q.unitLabel,
+          solution: q.solution
+        }))
+      });
+    } finally {
+      setIsDownloadingPdf(false);
+    }
+  };
 
   const currentQ = questions[currentIndex];
   const maxScore = MAHADANOB_TEST_02_META.maxMarks;
@@ -196,6 +234,19 @@ export function MahadanobTest02Modal({
                 </button>
               </>
             )}
+            <button
+              type="button"
+              onClick={handleDownloadPdf}
+              disabled={isDownloadingPdf}
+              aria-label="Download branded PDF paper"
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#F5C542]/30 bg-[#050B1F] text-[#FFE184] disabled:opacity-60"
+            >
+              {isDownloadingPdf ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Download className="h-4 w-4" />
+              )}
+            </button>
             <button
               type="button"
               onClick={() => setShowSheet(true)}

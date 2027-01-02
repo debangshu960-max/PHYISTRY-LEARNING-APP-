@@ -104,6 +104,18 @@ export interface MahadanobTest03AttemptRecord {
   completedAt: string;
 }
 
+export interface MahadanobTest04AttemptRecord {
+  id: string;
+  score: number;
+  maxScore: number;
+  correct: number;
+  wrong: number;
+  skipped: number;
+  accuracy: number;
+  timeTakenSeconds: number;
+  completedAt: string;
+}
+
 export interface StudentReview {
   id: string;
   name: string;
@@ -125,6 +137,7 @@ export interface UserProgress {
   mahadanobPhysicsHistory?: MahadanobPhysicsAttemptRecord[];
   mahadanobTest02History?: MahadanobTest02AttemptRecord[];
   mahadanobTest03History?: MahadanobTest03AttemptRecord[];
+  mahadanobTest04History?: MahadanobTest04AttemptRecord[];
   studentReviews?: StudentReview[];
   dailyGoal: number;
   targetExamYear: number;

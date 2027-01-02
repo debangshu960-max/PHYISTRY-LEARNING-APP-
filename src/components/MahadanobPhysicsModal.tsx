@@ -3,14 +3,17 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  Download,
   Flag,
   Grid3X3,
+  Loader2,
   RotateCcw,
   Trophy,
   X
 } from 'lucide-react';
 import { MahadanobQuestion } from '../data/mahadanob/types';
 import { estimatePhysicsPercentileAndRank, formatDuration } from '../data/grandMocks/scoring';
+import { downloadBrandedTestPdf } from '../lib/brandedPdf';
 
 export interface MahadanobPhysicsAttempt {
   id: string;
@@ -48,6 +51,38 @@ export function MahadanobPhysicsModal({
   const [submitted, setSubmitted] = useState(false);
   const [timeTakenSeconds, setTimeTakenSeconds] = useState(0);
   const [reviewFilter, setReviewFilter] = useState<ReviewFilter>('all');
+  const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
+
+  const handleDownloadPdf = async () => {
+    if (isDownloadingPdf) return;
+    setIsDownloadingPdf(true);
+    try {
+      await downloadBrandedTestPdf({
+        filename: 'Physitry_Learning_Mahadanob_Test_01.pdf',
+        title: 'MAHADANOB TEST -01 · PHYSICS',
+        subtitle: 'Physitry Special · Mathematical Tools & Vectors',
+        durationMinutes: 60,
+        maxMarks: questions.length * 4,
+        markingScheme: '+4 / -1',
+        instructions: [
+          'All questions are single-correct Multiple Choice Questions (MCQs).',
+          'Correct answer: +4 marks; Incorrect answer: -1 mark; Unattempted: 0.',
+          'Answer key and brief solutions are placed on a separate final page.'
+        ],
+        questions: questions.map((q) => ({
+          index: q.index,
+          topic: q.subject,
+          question: q.question,
+          diagramUrl: q.imageUrl,
+          options: q.options,
+          correctIndex: q.correctIndex,
+          solution: q.solution
+        }))
+      });
+    } finally {
+      setIsDownloadingPdf(false);
+    }
+  };
 
   const currentQ = questions[currentIndex];
   const maxScore = questions.length * 4;
@@ -169,14 +204,29 @@ export function MahadanobPhysicsModal({
                 Physics (Mathematical Tools &amp; Vectors)
               </h2>
             </div>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close result"
-              className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/5 text-[#D4E0FF]"
-            >
-              <X className="h-4.5 w-4.5" />
-            </button>
+            <div className="flex shrink-0 items-center gap-1.5">
+              <button
+                type="button"
+                onClick={handleDownloadPdf}
+                disabled={isDownloadingPdf}
+                aria-label="Download branded PDF paper"
+                className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#F5C542]/30 bg-[#050B1F] text-[#FFE184] disabled:opacity-60"
+              >
+                {isDownloadingPdf ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Download className="h-4 w-4" />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close result"
+                className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/5 text-[#D4E0FF]"
+              >
+                <X className="h-4.5 w-4.5" />
+              </button>
+            </div>
           </header>
 
           <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4 pb-24">
@@ -385,6 +435,19 @@ export function MahadanobPhysicsModal({
               className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#F5C542]/25 bg-[#050B1F] text-[#FFE184]"
             >
               <Grid3X3 className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={handleDownloadPdf}
+              disabled={isDownloadingPdf}
+              aria-label="Download branded PDF paper"
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#F5C542]/25 bg-[#050B1F] text-[#FFE184] disabled:opacity-60"
+            >
+              {isDownloadingPdf ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Download className="h-4 w-4" />
+              )}
             </button>
             <button
               type="button"

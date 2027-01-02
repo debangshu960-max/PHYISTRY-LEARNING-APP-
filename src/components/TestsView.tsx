@@ -19,6 +19,7 @@ interface TestsViewProps {
   onStartMahadanobPhysics: () => void;
   onStartMahadanobTest02: () => void;
   onStartMahadanobTest03: () => void;
+  onStartMahadanobTest04: () => void;
 }
 
 export function TestsView({
@@ -29,7 +30,8 @@ export function TestsView({
   onStartGrandMock,
   onStartMahadanobPhysics,
   onStartMahadanobTest02,
-  onStartMahadanobTest03
+  onStartMahadanobTest03,
+  onStartMahadanobTest04
 }: TestsViewProps) {
   const [section, setSection] = useState<'chapter' | 'grand'>('chapter');
   const [classFilter, setClassFilter] = useState<'all' | 11 | 12>('all');
@@ -94,12 +96,23 @@ export function TestsView({
     return Math.max(...mahadanob03History.map((m) => m.score));
   }, [mahadanob03History]);
 
+  const mahadanob04History = useMemo(
+    () => progress.mahadanobTest04History ?? [],
+    [progress.mahadanobTest04History]
+  );
+
+  const mahadanob04Best = useMemo(() => {
+    if (mahadanob04History.length === 0) return null;
+    return Math.max(...mahadanob04History.map((m) => m.score));
+  }, [mahadanob04History]);
+
   const totalTestsTaken =
     progress.mockHistory.length +
     grandHistory.length +
     mahadanobHistory.length +
     mahadanob02History.length +
-    mahadanob03History.length;
+    mahadanob03History.length +
+    mahadanob04History.length;
 
   const bestScore = useMemo(() => {
     const pcts: number[] = [
@@ -107,10 +120,18 @@ export function TestsView({
       ...grandHistory.map((g) => g.accuracy),
       ...mahadanobHistory.map((m) => m.accuracy),
       ...mahadanob02History.map((m) => m.accuracy),
-      ...mahadanob03History.map((m) => m.accuracy)
+      ...mahadanob03History.map((m) => m.accuracy),
+      ...mahadanob04History.map((m) => m.accuracy)
     ];
     return pcts.length > 0 ? Math.max(...pcts) : null;
-  }, [progress.mockHistory, grandHistory, mahadanobHistory, mahadanob02History, mahadanob03History]);
+  }, [
+    progress.mockHistory,
+    grandHistory,
+    mahadanobHistory,
+    mahadanob02History,
+    mahadanob03History,
+    mahadanob04History
+  ]);
 
   const filteredGrandMocks = useMemo(() => {
     const q = grandSearch.trim().toLowerCase();
@@ -347,6 +368,66 @@ export function TestsView({
             </span>
             <span>
               {mahadanob03History.length} {mahadanob03History.length === 1 ? 'attempt' : 'attempts'}
+            </span>
+          </div>
+        )}
+      </article>
+
+      {/* Featured Mahadanob Test -04 (30 Qs · JEE Main Medium Mock PDF) */}
+      <article className="rounded-2xl border border-[#F5C542]/45 bg-gradient-to-br from-[#14204D] via-[#0B1536] to-[#08122E] p-4 space-y-3 shadow-[0_10px_28px_rgba(245,197,66,0.12)]">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <p className="text-[10px] font-bold tracking-[0.12em] text-[#F5C542]">
+              MAHADANOB TEST -04
+            </p>
+            <h2 className="mt-0.5 text-[15px] font-extrabold text-white leading-snug">
+              JEE Main Physics · Medium Level
+            </h2>
+            <p className="mt-0.5 text-[11px] text-[#C4B5FD]">
+              Physitry Special Mahadanob Test -04
+            </p>
+          </div>
+          {mahadanob04Best !== null && (
+            <div className="shrink-0 text-right">
+              <p className="text-[10px] text-[#9FB0D9]">Best Score</p>
+              <p className="font-mono text-xs font-extrabold text-[#FFE184] tabular-nums">
+                {mahadanob04Best}/120
+              </p>
+            </div>
+          )}
+        </div>
+
+        <p className="text-[10.5px] font-semibold text-[#C4B5FD]">
+          Sec A: Q1–Q20 MCQ · Sec B: Q21–Q30 Numerical · +4 / −1
+        </p>
+
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-[#C7D4F5] tabular-nums">
+            <span>30 Qs</span>
+            <span className="inline-flex items-center gap-1">
+              <Clock className="h-3 w-3 text-[#F5C542]" />
+              60 min
+            </span>
+            <span>120 Marks</span>
+          </div>
+          <button
+            type="button"
+            onClick={onStartMahadanobTest04}
+            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-[#F5C542] px-4 text-[11.5px] font-bold text-[#050B1F] shadow-[0_6px_16px_rgba(245,197,66,0.28)] transition-all hover:bg-[#FFE184] active:scale-[0.97] whitespace-nowrap"
+          >
+            <PlayCircle className="h-3.5 w-3.5" />
+            {mahadanob04History.length > 0 ? 'Retake' : 'Start Test'}
+          </button>
+        </div>
+
+        {mahadanob04History.length > 0 && (
+          <div className="border-t border-[#F5C542]/18 pt-2 flex items-center justify-between text-[10.5px] text-[#9FB0D9] tabular-nums">
+            <span>
+              Last: <strong className="text-white">{mahadanob04History[0].score}/120</strong> (
+              {mahadanob04History[0].correct}R · {mahadanob04History[0].wrong}W)
+            </span>
+            <span>
+              {mahadanob04History.length} {mahadanob04History.length === 1 ? 'attempt' : 'attempts'}
             </span>
           </div>
         )}

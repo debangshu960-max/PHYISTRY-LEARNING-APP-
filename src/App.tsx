@@ -11,6 +11,7 @@ import {
   MahadanobPhysicsAttemptRecord,
   MahadanobTest02AttemptRecord,
   MahadanobTest03AttemptRecord,
+  MahadanobTest04AttemptRecord,
   MainTab,
   MockAttempt,
   MockTest,
@@ -22,6 +23,7 @@ import { getGrandMockQuestions } from './data/grandMocks';
 import { MAHADANOB_PART_1 } from './data/mahadanob/part1';
 import { MAHADANOB_TEST_02_QUESTIONS } from './data/mahadanob/test02';
 import { MAHADANOB_TEST_03_QUESTIONS } from './data/mahadanob/test03';
+import { MAHADANOB_TEST_04_QUESTIONS } from './data/mahadanob/test04';
 import { HomeView } from './components/HomeView';
 import { ClassesView } from './components/ClassesView';
 import { TestsView } from './components/TestsView';
@@ -34,6 +36,7 @@ import { GrandMockModal } from './components/GrandMockModal';
 import { MahadanobPhysicsModal } from './components/MahadanobPhysicsModal';
 import { MahadanobTest02Modal } from './components/MahadanobTest02Modal';
 import { MahadanobTest03Modal } from './components/MahadanobTest03Modal';
+import { MahadanobTest04Modal } from './components/MahadanobTest04Modal';
 import { NewYear2027Modal } from './components/NewYear2027Modal';
 import {
   NotificationsSheet,
@@ -55,6 +58,7 @@ const DEFAULT_PROGRESS: UserProgress = {
   mahadanobPhysicsHistory: [],
   mahadanobTest02History: [],
   mahadanobTest03History: [],
+  mahadanobTest04History: [],
   studentReviews: [],
   dailyGoal: 40,
   targetExamYear: 2025,
@@ -117,6 +121,9 @@ function loadProgress(): UserProgress {
       mahadanobTest03History: Array.isArray(parsed.mahadanobTest03History)
         ? parsed.mahadanobTest03History
         : DEFAULT_PROGRESS.mahadanobTest03History,
+      mahadanobTest04History: Array.isArray(parsed.mahadanobTest04History)
+        ? parsed.mahadanobTest04History
+        : DEFAULT_PROGRESS.mahadanobTest04History,
       studentReviews: Array.isArray(parsed.studentReviews)
         ? parsed.studentReviews
         : DEFAULT_PROGRESS.studentReviews
@@ -142,6 +149,7 @@ export default function App() {
   const [activeMahadanobPhysics, setActiveMahadanobPhysics] = useState(false);
   const [activeMahadanobTest02, setActiveMahadanobTest02] = useState(false);
   const [activeMahadanobTest03, setActiveMahadanobTest03] = useState(false);
+  const [activeMahadanobTest04, setActiveMahadanobTest04] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [showNewYearModal, setShowNewYearModal] = useState<boolean>(() => {
@@ -325,6 +333,13 @@ export default function App() {
     }));
   };
 
+  const handleCompleteMahadanobTest04 = (attempt: MahadanobTest04AttemptRecord) => {
+    setProgress((prev) => ({
+      ...prev,
+      mahadanobTest04History: [attempt, ...(prev.mahadanobTest04History ?? [])].slice(0, 50)
+    }));
+  };
+
   const handleNotificationAction = (n: AppNotification) => {
     setNotifications((prev) =>
       prev.map((item) => (item.id === n.id ? { ...item, unread: false } : item))
@@ -424,6 +439,7 @@ export default function App() {
               onStartMahadanobPhysics={() => setActiveMahadanobPhysics(true)}
               onStartMahadanobTest02={() => setActiveMahadanobTest02(true)}
               onStartMahadanobTest03={() => setActiveMahadanobTest03(true)}
+              onStartMahadanobTest04={() => setActiveMahadanobTest04(true)}
             />
           ) : (
             <ProfileView
@@ -463,7 +479,7 @@ export default function App() {
         )}
 
         {/* Floating Action Button — Right side, pill shaped (Purple: Mock Test) */}
-        {!isAboutPage && !selectedChapter && !activeMockTest && !activeChapterTest && activeGrandMock === null && !activeMahadanobPhysics && !activeMahadanobTest02 && !activeMahadanobTest03 && (
+        {!isAboutPage && !selectedChapter && !activeMockTest && !activeChapterTest && activeGrandMock === null && !activeMahadanobPhysics && !activeMahadanobTest02 && !activeMahadanobTest03 && !activeMahadanobTest04 && (
           <div className="pointer-events-none fixed bottom-[82px] left-1/2 z-30 flex w-full max-w-[430px] -translate-x-1/2 flex-col items-end gap-2.5 pr-4">
             <button
               type="button"
@@ -554,6 +570,15 @@ export default function App() {
           />
         )}
 
+        {/* Timed Mahadanob Test -04 (30 Qs, 60 min, JEE Main Medium Mock PDF) */}
+        {activeMahadanobTest04 && (
+          <MahadanobTest04Modal
+            questions={MAHADANOB_TEST_04_QUESTIONS}
+            onClose={() => setActiveMahadanobTest04(false)}
+            onComplete={handleCompleteMahadanobTest04}
+          />
+        )}
+
         {/* Timed Grand Mock Runner (60 min, 45 Qs, full syllabus) */}
         {activeGrandMock !== null && activeGrandMockQuestions && (
           <GrandMockModal
@@ -609,7 +634,8 @@ export default function App() {
           activeGrandMock === null &&
           !activeMahadanobPhysics &&
           !activeMahadanobTest02 &&
-          !activeMahadanobTest03 && (
+          !activeMahadanobTest03 &&
+          !activeMahadanobTest04 && (
             <NewYear2027Modal
               onClose={() => {
                 setShowNewYearModal(false);
